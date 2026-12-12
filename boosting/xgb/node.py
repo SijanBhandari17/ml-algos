@@ -5,8 +5,8 @@ import numpy as np
 class Node:
     def __init__(self):
         self.is_leaf: bool = False
-        self.left: Node | None = None
-        self.right: Node | None = None
+        self.left_child: Node | None = None
+        self.right_child: Node | None = None
 
     def build_tree(self, X, curr_depth, max_depth, grad, hessian, reg_lambda, gamma):
 
@@ -16,17 +16,15 @@ class Node:
         if curr_depth >= max_depth or len(X) == 1:
             self.is_leaf = True
             self.weight = self.calc_weight(grad, hessian, reg_lambda)
+            return
 
         best_gain, best_split = self.find_best_split(X, grad, hessian, reg_lambda)
 
         # no gain in splitting
-        if best_gain < gamma:
+        if best_split is None or best_gain < gamma:
             self.is_leaf = True
-            self.weight = self.calc_weight(
-                grad,
-                hessian,
-                reg_lambda,
-            )
+            self.weight = self.calc_weight(grad, hessian, reg_lambda)
+            return
 
         else:
             feature_idx, threshold, left_idx, right_idx = best_split
@@ -35,25 +33,15 @@ class Node:
             self.threshold = threshold
 
             self.left_child = Node()
-            self.left_child = self.build_tree(
-                X[left_idx],
-                curr_depth + 1,
-                max_depth,
-                grad[left_idx],
-                hessian[left_idx],
-                reg_lambda,
-                gamma,
+            self.left_child.build_tree(
+                X[left_idx], curr_depth + 1, max_depth,
+                grad[left_idx], hessian[left_idx], reg_lambda, gamma,
             )
 
             self.right_child = Node()
-            self.right_child = self.build_tree(
-                X[right_idx],
-                curr_depth + 1,
-                max_depth,
-                grad[right_idx],
-                hessian[right_idx],
-                reg_lambda,
-                gamma,
+            self.right_child.build_tree(
+                X[right_idx], curr_depth + 1, max_depth,
+                grad[right_idx], hessian[right_idx], reg_lambda, gamma,
             )
 
     def calc_weight(self, grad, hessian, reg_lambda):
@@ -101,7 +89,7 @@ class Node:
         if self.is_leaf:
             return self.weight
         else:
-            if x[self.split_feature_idx] <= self.split_threshold:
+            if x[self.feature_idx] <= self.threshold:
                 return self.left_child.predict(x)
             else:
                 return self.right_child.predict(x)

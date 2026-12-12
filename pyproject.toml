@@ -9,4 +9,5 @@ dependencies = [
     "matplotlib>=3.10.9",
     "pandas>=3.0.3",
     "scikit-learn>=1.8.0",
+    "xgboost>=3.4.1",
 ]

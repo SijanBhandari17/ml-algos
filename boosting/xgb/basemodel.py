@@ -1,7 +1,8 @@
-from sklearn.base import BaseEstimator, ClassifierMixin
+from sklearn.base import BaseEstimator 
 from abc import ABC, abstractmethod
 from tree import Tree
 from typing import List
+import numpy as np
 
 
 class XGB(BaseEstimator, ABC):
@@ -15,33 +16,39 @@ class XGB(BaseEstimator, ABC):
         self.gamma = gamma
 
     def fit(self, X, y):
-        self.base_prediction = self.get_base_predicitons(y)
+        self.base_prediction = self.get_base_predictions(y)
         self.estimators: List[Tree] = []
 
         for i in range(self.n_estimators):
             out = self.get_output_values(X)
-            grad = self.calc_gradients(X)
-            hessian = self.calc_hessian(X)
+            grad = self.calc_gradients(y, out)
+            hessian = self.calc_hessians(y, out)
 
             tree = Tree()
-            self.estimators[i] = tree.build(
+            tree.build(
                 X, 0, self.max_depth, grad, hessian, self.reg_lambda, self.gamma
-            )
-
+            ) 
+            self.estimators.append(tree)
         return self
 
-    def get_output_values():
+    def get_output_values(self, X):
+        output = np.full(X.shape[0], self.base_prediction,dtype=float)
+        for i in range(len(X)):
+            output[i] += self.learning_rate * sum(
+                estimator.predict(X[i]) for estimator in self.estimators
+            )
+        return output
 
     @abstractmethod
-    def get_base_predicitons(self, y):
+    def get_base_predictions(self, y):
         pass
 
     @abstractmethod
-    def calc_gradients(self, X):
+    def calc_gradients(self, y,out):
         pass
 
     @abstractmethod
-    def calc_hessian(self, X):
+    def calc_hessians(self, y,out):
         pass
 
     @abstractmethod
